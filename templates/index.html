@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dating App</title>
+    <style>
+        #chat { padding: 10px; border: 1px solid black; min-height: 100px; background: #f9f9f9; white-space: pre-line; }
+        #match-info { padding: 10px; border: 1px solid green; min-height: 50px; margin-top: 10px; }
+        input, button { margin: 5px; padding: 5px; }
+        h1 { color: #333; }
+        body { font-family: Arial, sans-serif; margin: 20px; }
+    </style>
+    <script>
+        async function register() {
+            try {
+                const data = {
+                    age: parseInt(document.getElementById('age').value),
+                    job: document.getElementById('job').value,
+                    hobbies: document.getElementById('hobbies').value.split(',').map(h => h.trim()),
+                    photo: document.getElementById('photo').value
+                };
+                const res = await fetch('/register', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                const result = await res.json();
+                alert(result.message + ' Username: ' + result.username);
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function matchRandom() {
+            try {
+                const res = await fetch('/match_random');
+                const data = await res.json();
+                alert(data.message);
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function sendMessage() {
+            try {
+                const msg = {message: document.getElementById('message').value};
+                if (!msg.message.trim()) {
+                    alert('Message cannot be empty');
+                    return;
+                }
+                const res = await fetch('/send_message', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(msg)
+                });
+                const data = await res.json();
+                if (data.error) {
+                    alert(data.error);
+                } else {
+                    alert(data.message);
+                    getChat();
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function getChat() {
+            try {
+                const res = await fetch('/get_chat');
+                const data = await res.json();
+                if (data.error) {
+                    alert(data.error);
+                    document.getElementById('chat').innerText = '';
+                } else {
+                    document.getElementById('chat').innerText = data.chat.join('\n') || 'No messages yet';
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+                document.getElementById('chat').innerText = 'Error loading chat';
+            }
+        }
+
+        async function checkCompatibility() {
+            try {
+                const res = await fetch('/check_compatibility');
+                const data = await res.json();
+                alert(`Score: ${data.score}${data.match ? '\nMatch! Info: ' + JSON.stringify(data.info) : ''}`);
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function manualMatch() {
+            try {
+                const res = await fetch('/manual_match', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: '{}'
+                });
+                const data = await res.json();
+                alert(data.message);
+                if (data.match) {
+                    document.getElementById('match-info').innerText = 'Match confirmed! Other user: ' + JSON.stringify(data.info);
+                } else {
+                    document.getElementById('match-info').innerText = data.message;
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+                document.getElementById('match-info').innerText = 'Error in manual match';
+            }
+        }
+
+        async function checkManualMatch() {
+            try {
+                const res = await fetch('/check_manual_match');
+                const data = await res.json();
+                if (data.match) {
+                    document.getElementById('match-info').innerText = 'Match confirmed! Other user: ' + JSON.stringify(data.info);
+                } else {
+                    document.getElementById('match-info').innerText = data.message;
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+                document.getElementById('match-info').innerText = 'Error checking match status';
+            }
+        }
+
+        // Tự động refresh trạng thái match mỗi 5 giây
+        setInterval(checkManualMatch, 5000);
+    </script>
+</head>
+<body>
+    <h1>Dating App Ẩn Danh</h1>
+    <input id="age" placeholder="Age" type="number">
+    <input id="job" placeholder="Job">
+    <input id="hobbies" placeholder="Hobbies (comma separated)">
+    <input id="photo" placeholder="Photo URL">
+    <button onclick="register()">Register</button>
+    
+    <button onclick="matchRandom()">Find Match</button>
+    
+    <div id="chat" style="white-space: pre-line; min-height: 100px; border: 1px solid black;"></div>
+    <input id="message" placeholder="Message">
+    <button onclick="sendMessage()">Send</button>
+    <button onclick="getChat()">Refresh Chat</button>
+    
+    <button onclick="checkCompatibility()">Check Score</button>
+    <button onclick="manualMatch()">Manual Match</button>
+    <button onclick="checkManualMatch()">Check Match Status</button>
+    <div id="match-info"></div>
+</body>
+</html>
